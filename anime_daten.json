@@ -103,35 +103,6 @@
       "watchlist": true,
       "abo": false
     },
-    "now-that-i-can-control-reality-with-a-mouse-cursor-im-gonna-click-away-on-the-girls": {
-      "titel": "Now That I Can Control Reality With A Mouse Cursor, I’m Gonna Click Away On The Girls!",
-      "url": "https://aniworld.to/anime/stream/now-that-i-can-control-reality-with-a-mouse-cursor-im-gonna-click-away-on-the-girls",
-      "genres": [
-        "Drama",
-        "Ecchi",
-        "GerSub",
-        "Romanze"
-      ],
-      "jahr": 2026,
-      "bis": "Heute",
-      "beschreibung": "Takumi hat nur Augen für Mone, seine Freundin aus Kindertagen, doch sie hat bloß Verachtung für den einsamen und introvertierten Otaku übrig. Während des Informatikunterrichts entdeckt er zu seiner großen Überraschung, dass sein Cursor den Bildschirm verlassen und die Realität nach seinen Wünschen verändern kann. Takumi sieht in dieser mysteriösen Kraft die perfekte Gelegenheit, sich an Mone zu rächen.",
-      "staffeln": 1,
-      "filme": false,
-      "imdb": null,
-      "cover": "https://aniworld.to/public/img/cover/now-that-i-can-control-reality-with-a-mouse-cursor-im-gonna-click-away-on-the-girls-stream-cover-VDxkFlHSZphSA9lJjcXFxgoeoSLop2Rz_200x300.png",
-      "hinzugefuegt_am": "2026-11-16 21:10",
-      "folgen": {
-        "1": [
-          8,
-          7
-        ]
-      },
-      "gesamt": 8,
-      "gesehen": 7,
-      "offen": 1,
-      "watchlist": true,
-      "abo": false
-    },
     "patema-inverted-beginning-of-the-day": {
       "titel": "Patema Inverted - Beginning of the Day",
       "url": "https://aniworld.to/anime/stream/patema-inverted-beginning-of-the-day",
@@ -933,13 +904,13 @@
       "hinzugefuegt_am": "2026-10-19 14:50",
       "folgen": {
         "1": [
-          9,
+          10,
           9
         ]
       },
-      "gesamt": 9,
+      "gesamt": 10,
       "gesehen": 9,
-      "offen": 0,
+      "offen": 1,
       "watchlist": true,
       "abo": true
     },
@@ -993,12 +964,12 @@
       "hinzugefuegt_am": "2026-10-19 14:50",
       "folgen": {
         "1": [
-          8,
-          8
+          9,
+          9
         ]
       },
-      "gesamt": 8,
-      "gesehen": 8,
+      "gesamt": 9,
+      "gesehen": 9,
       "offen": 0,
       "watchlist": true,
       "abo": true
@@ -1070,13 +1041,13 @@
           12
         ],
         "2": [
-          9,
+          10,
           2
         ]
       },
-      "gesamt": 21,
+      "gesamt": 22,
       "gesehen": 14,
-      "offen": 7,
+      "offen": 8,
       "watchlist": true,
       "abo": true
     },
@@ -3781,12 +3752,12 @@
       "folgen": {
         "1": [
           12,
-          9
+          10
         ]
       },
       "gesamt": 12,
-      "gesehen": 9,
-      "offen": 3,
+      "gesehen": 10,
+      "offen": 2,
       "watchlist": true,
       "abo": true
     },
@@ -7831,13 +7802,13 @@
           0
         ],
         "5": [
-          8,
+          9,
           0
         ]
       },
-      "gesamt": 178,
+      "gesamt": 179,
       "gesehen": 0,
-      "offen": 178,
+      "offen": 179,
       "watchlist": true,
       "abo": false
     },
@@ -11763,6 +11734,35 @@
       "offen": 2,
       "watchlist": true,
       "abo": false
+    },
+    "now-that-i-can-control-reality-with-a-mouse-cursor-im-gonna-click-away-on-the-girls": {
+      "titel": "Now That I Can Control Reality With A Mouse Cursor, I’m Gonna Click Away On The Girls!",
+      "url": "https://aniworld.to/anime/stream/now-that-i-can-control-reality-with-a-mouse-cursor-im-gonna-click-away-on-the-girls",
+      "genres": [
+        "Drama",
+        "Ecchi",
+        "GerSub",
+        "Romanze"
+      ],
+      "jahr": 2026,
+      "bis": "Heute",
+      "beschreibung": "Takumi hat nur Augen für Mone, seine Freundin aus Kindertagen, doch sie hat bloß Verachtung für den einsamen und introvertierten Otaku übrig. Während des Informatikunterrichts entdeckt er zu seiner großen Überraschung, dass sein Cursor den Bildschirm verlassen und die Realität nach seinen Wünschen verändern kann. Takumi sieht in dieser mysteriösen Kraft die perfekte Gelegenheit, sich an Mone zu rächen.",
+      "staffeln": 1,
+      "filme": false,
+      "imdb": null,
+      "cover": "https://aniworld.to/public/img/cover/now-that-i-can-control-reality-with-a-mouse-cursor-im-gonna-click-away-on-the-girls-stream-cover-VDxkFlHSZphSA9lJjcXFxgoeoSLop2Rz_200x300.png",
+      "hinzugefuegt_am": "2026-11-16 21:10",
+      "folgen": {
+        "1": [
+          8,
+          8
+        ]
+      },
+      "gesamt": 8,
+      "gesehen": 8,
+      "offen": 0,
+      "watchlist": false,
+      "abo": true
     },
     "ao-chan-cant-study": {
       "titel": "Ao-chan Can’t Study!",
@@ -18893,7 +18893,7 @@
     }
   },
   "entfernt": {},
-  "letzter_sync": "2026-11-28 04:50",
+  "letzter_sync": "2026-11-29 03:58",
   "zufall_verlauf": [
     "my-instant-death-ability-is-so-overpowered-no-one-in-this-other-world-stands-a-chance-against-me",
     "the-day-i-became-a-god"
