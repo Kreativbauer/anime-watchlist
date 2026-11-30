@@ -151,12 +151,12 @@
       "hinzugefuegt_am": "2026-11-08 21:53",
       "folgen": {
         "1": [
-          7,
-          7
+          8,
+          8
         ]
       },
-      "gesamt": 7,
-      "gesehen": 7,
+      "gesamt": 8,
+      "gesehen": 8,
       "offen": 0,
       "watchlist": true,
       "abo": true
@@ -280,13 +280,13 @@
       "hinzugefuegt_am": "2026-11-05 07:50",
       "folgen": {
         "1": [
-          9,
+          10,
           6
         ]
       },
-      "gesamt": 9,
+      "gesamt": 10,
       "gesehen": 6,
-      "offen": 3,
+      "offen": 4,
       "watchlist": true,
       "abo": true
     },
@@ -603,13 +603,13 @@
       "hinzugefuegt_am": "2026-10-19 14:49",
       "folgen": {
         "1": [
-          8,
-          7
+          9,
+          9
         ]
       },
-      "gesamt": 8,
-      "gesehen": 7,
-      "offen": 1,
+      "gesamt": 9,
+      "gesehen": 9,
+      "offen": 0,
       "watchlist": true,
       "abo": true
     },
@@ -1660,13 +1660,13 @@
           22
         ],
         "2": [
-          19,
+          20,
           0
         ]
       },
-      "gesamt": 46,
+      "gesamt": 47,
       "gesehen": 22,
-      "offen": 24,
+      "offen": 25,
       "watchlist": true,
       "abo": false
     },
@@ -4987,13 +4987,13 @@
           17
         ],
         "2": [
-          7,
+          8,
           0
         ]
       },
-      "gesamt": 32,
+      "gesamt": 33,
       "gesehen": 17,
-      "offen": 15,
+      "offen": 16,
       "watchlist": true,
       "abo": true
     },
@@ -6718,13 +6718,13 @@
           0
         ],
         "3": [
-          9,
+          10,
           0
         ]
       },
-      "gesamt": 33,
+      "gesamt": 34,
       "gesehen": 10,
-      "offen": 23,
+      "offen": 24,
       "watchlist": true,
       "abo": true
     },
@@ -18893,7 +18893,7 @@
     }
   },
   "entfernt": {},
-  "letzter_sync": "2026-11-29 03:58",
+  "letzter_sync": "2026-11-30 04:19",
   "zufall_verlauf": [
     "my-instant-death-ability-is-so-overpowered-no-one-in-this-other-world-stands-a-chance-against-me",
     "the-day-i-became-a-god"
