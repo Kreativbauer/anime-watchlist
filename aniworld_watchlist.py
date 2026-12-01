@@ -131,8 +131,10 @@ class Client:
 # Parsen
 # --------------------------------------------------------------------------- #
 
+# Seit dem Umbau Ende 2026 heißen die Adressen /anime/<slug> statt /anime/stream/<slug>.
+# Beide Formen werden erkannt.
 KARTE_RE = re.compile(
-    r'<a[^>]+href="(?:https://aniworld\.to)?/anime/stream/([^/"?#]+)/?"[^>]*>(.*?)</a>',
+    r'<a[^>]+href="(?:https://aniworld\.to)?/anime/(?:stream/)?([^/"?#]+)/?"[^>]*>(.*?)</a>',
     re.S)
 
 
@@ -144,20 +146,29 @@ def watchlist_karten(seite):
     """Liefert [(slug, titel, cover)] aus einer Watchlist-Seite (Reihenfolge bleibt)."""
     ergebnis, gesehen = [], set()
     for slug, inhalt in KARTE_RE.findall(seite):
-        h3 = re.search(r"<h3[^>]*>(.*?)</h3>", inhalt, re.S)
-        if not h3 or slug in gesehen:
+        if slug in gesehen:
+            continue
+        # Titel: alte Karten haben <h3>, neue nur das Bild mit alt-Text
+        h3 = re.search(r"<h[1-6][^>]*>(.*?)</h[1-6]>", inhalt, re.S)
+        alt = re.search(r'<img[^>]*\balt="([^"]+)"', inhalt)
+        titel = _text(h3.group(1)) if h3 else (html.unescape(alt.group(1)).strip() if alt else "")
+        if not titel:
             continue  # nur echte Anime-Karten, keine Navigationslinks
         gesehen.add(slug)
-        cover = re.search(r'(?:data-src|src)="(/public/img/cover/[^"]+)"', inhalt)
-        ergebnis.append((slug, _text(h3.group(1)),
-                         BASIS + cover.group(1) if cover else ""))
+        cover = re.search(r'(/public/img/cover/[^"\s]+|/media/images/[^"?\s]+)', inhalt)
+        if cover and cover.group(1).startswith("/media/"):
+            cover_url = BASIS + cover.group(1) + "?format=jpg"
+        else:
+            cover_url = BASIS + cover.group(1) if cover else ""
+        ergebnis.append((slug, titel, cover_url))
     return ergebnis
 
 
-def ist_eingeloggt(seite):
-    return bool(seite) and ('href="/logout"' in seite or "/account" in seite) \
-        and 'action="https://aniworld.to/login"' not in seite \
-        and 'name="password"' not in seite
+def ist_eingeloggt(seite, url=""):
+    """Ausgeloggt landet man auf der Login-Seite (neue Seite leitet um)."""
+    if not seite or urllib.parse.urlparse(url).path.rstrip("/") == "/login":
+        return False
+    return 'name="password"' not in seite and ("logout" in seite or "/account" in seite)
 
 
 def weitere_seiten(seite, pfad="account/watchlist"):
@@ -170,23 +181,55 @@ def weitere_seiten(seite, pfad="account/watchlist"):
     return links
 
 
+# Sprach-Links der neuen Seite (/genre/ger …) → bisherige Sprach-Tags
+SPRACH_GENRES = {"ger": "Ger", "gersub": "GerSub", "engsub": "EngSub"}
+
+
 def anime_details(seite):
-    """Genres, Jahr, Beschreibung und Staffeln von der Anime-Seite."""
+    """Genres, Jahr, Beschreibung und Staffeln von der Anime-Seite
+    (neues Layout seit Ende 2026, altes als Rückfall)."""
     d = {}
-    genres = re.findall(r'<a[^>]*itemprop="genre"[^>]*>(.*?)</a>', seite, re.S)
-    d["genres"] = list(dict.fromkeys(_text(g) for g in genres if _text(g)))
-    jahr = re.search(r'itemprop="startDate"[^>]*>\s*<a[^>]*>(\d{4})', seite)
-    d["jahr"] = int(jahr.group(1)) if jahr else None
-    ende = re.search(r'itemprop="endDate"[^>]*>\s*<a[^>]*>([^<]+)', seite)
-    d["bis"] = _text(ende.group(1)) if ende else None
-    beschr = re.search(r'data-full-description="([^"]*)"', seite)
-    d["beschreibung"] = html.unescape(beschr.group(1)).strip() if beschr else ""
-    staffeln = re.findall(r'href="/anime/stream/[^/"]+/staffel-(\d+)"', seite)
-    d["staffeln"] = max(map(int, staffeln)) if staffeln else 0
-    d["filme"] = '/filme"' in seite
-    imdb = re.search(r'data-imdb="(tt\d+)"', seite)
-    d["imdb"] = imdb.group(1) if imdb else None
+    block = re.search(r"data-genre-list(.*?)(?:data-genre-more|</p>)", seite, re.S)
+    if block:  # neues Layout
+        genres = re.findall(r'<a href="/genre/[^"]+">(.*?)</a>', block.group(1), re.S)
+    else:
+        genres = re.findall(r'<a[^>]*itemprop="genre"[^>]*>(.*?)</a>', seite, re.S)
+    genres = [_text(g) for g in genres if _text(g)]
+    genres += [SPRACH_GENRES[s] for s in re.findall(r'<a href="/genre/(ger|gersub|engsub)"', seite)]
+    d["genres"] = list(dict.fromkeys(genres))
+
+    meta = re.search(r'class="series-hero__meta">(.*?)(?:data-genre-list|</p>)', seite, re.S)
+    if meta:  # neues Layout: "2013 – 2023" oder "2024 – Heute"
+        jahre = re.findall(r'/jahr/(\d{4})', meta.group(1))
+        d["jahr"] = int(jahre[0]) if jahre else None
+        d["bis"] = jahre[1] if len(jahre) > 1 else ("Heute" if "Heute" in meta.group(1) else None)
+    else:
+        jahr = re.search(r'itemprop="startDate"[^>]*>\s*<a[^>]*>(\d{4})', seite)
+        d["jahr"] = int(jahr.group(1)) if jahr else None
+        ende = re.search(r'itemprop="endDate"[^>]*>\s*<a[^>]*>([^<]+)', seite)
+        d["bis"] = _text(ende.group(1)) if ende else None
+
+    beschr = re.search(r'<span data-desc-body>(.*?)</span>', seite, re.S)
+    if beschr:
+        d["beschreibung"] = _text(beschr.group(1))
+    else:
+        beschr = re.search(r'data-full-description="([^"]*)"', seite)
+        d["beschreibung"] = html.unescape(beschr.group(1)).strip() if beschr else ""
+
+    staffeln = staffeln_auf_seite(seite)
+    d["staffeln"] = max(staffeln) if staffeln else 0
+    d["filme"] = '/filme"' in seite or 'data-season-pill="0"' in seite
+    imdb = re.search(r'imdb\.com/title/(tt\d+)|data-imdb="(tt\d+)"', seite)
+    d["imdb"] = (imdb.group(1) or imdb.group(2)) if imdb else None
     return d
+
+
+def staffeln_auf_seite(seite, slug=None):
+    """Alle Staffelnummern (ohne 0 = Filme), die auf einer Anime-Seite verlinkt sind."""
+    s = re.escape(slug) if slug else r'[^/"]+'
+    nummern = re.findall(rf'href="/anime/(?:stream/)?{s}/staffel-(\d+)"', seite)
+    nummern += re.findall(r'data-season-pill="(\d+)"', seite)
+    return sorted({int(n) for n in nummern if int(n) > 0})
 
 
 # --------------------------------------------------------------------------- #
@@ -214,6 +257,9 @@ def daten_laden():
     daten.setdefault("entfernt", {})
     daten.setdefault("letzter_sync", None)
     daten.setdefault("zufall_verlauf", [])
+    for eintrag in list(daten["aktiv"].values()) + list(daten["entfernt"].values()):
+        if "/anime/stream/" in eintrag.get("url", ""):  # alte Adressen (vor dem Umbau)
+            eintrag["url"] = eintrag["url"].replace("/anime/stream/", "/anime/")
     return daten
 
 
@@ -232,17 +278,40 @@ def jetzt():
 # Befehle
 # --------------------------------------------------------------------------- #
 
+def einloggen(client, email, passwort):
+    """Login über das Formular. Die neue Seite verlangt ein Sicherheits-Token
+    (_token) aus dem Formular. Gibt True zurück, wenn es geklappt hat."""
+    seite, _ = client.holen(BASIS + "/login")  # Session-Cookie + Token holen
+    token = re.search(r'name="_token"\s+value="([^"]+)"', seite)
+    felder = {"email": email, "password": passwort,
+              "remember": "on", "autoLogin": "on"}  # "angemeldet bleiben"
+    if token:
+        felder["_token"] = token.group(1)
+    try:
+        antwort, nach_url = client.holen(BASIS + "/login", felder)
+    except urllib.error.HTTPError as e:
+        print(f"   (AniWorld antwortet mit Fehler {e.code})")
+        return False
+    seite, url = client.holen(WATCHLIST_URL)
+    if ist_eingeloggt(seite, url):
+        return True
+    # Grund anzeigen, z.B. "Ungültige Anmeldedaten." oder eine Weiterleitung
+    meldungen = re.findall(r'class="[^"]*(?:invalid-feedback|alert)[^"]*"[^>]*>(.*?)</', antwort, re.S)
+    meldungen = [m for m in (_text(x) for x in meldungen) if m]
+    print(f"   AniWorld sagt: {' / '.join(meldungen) if meldungen else 'keine Meldung'}")
+    print(f"   (nach dem Absenden: {urllib.parse.urlparse(nach_url).path}, "
+          f"Watchlist: {urllib.parse.urlparse(url).path})")
+    return False
+
+
 def befehl_login(_args=None):
     print("Login bei AniWorld (deine Daten werden NICHT gespeichert,")
     print("nur das Login-Cookie in .aniworld_cookies.txt).\n")
     email = input("E-Mail: ").strip()
     passwort = getpass.getpass("Passwort (unsichtbar): ")
     client = Client()
-    client.holen(BASIS + "/login")  # Session-Cookie holen
-    client.holen(BASIS + "/login", {"email": email, "password": passwort,
-                                     "autoLogin": "on"})
-    seite, _ = client.holen(WATCHLIST_URL)
-    if not ist_eingeloggt(seite):
+    client.jar.clear()  # alte, abgelaufene Cookies verwerfen
+    if not einloggen(client, email, passwort):
         print("\n❌ Login hat nicht geklappt. E-Mail/Passwort prüfen.")
         print("   Alternative: python3 aniworld_watchlist.py cookie")
         return False
@@ -255,16 +324,21 @@ def befehl_cookie(_args=None):
     print("Cookie manuell setzen (falls 'login' nicht klappt):")
     print("  1. aniworld.to im Browser öffnen und einloggen")
     print("  2. Entwicklertools (Cmd+Alt+I) → Speicher/Application → Cookies")
-    print("  3. Wert von 'aniworld_session' kopieren (und ggf. 'rememberLogin')\n")
+    print("  3. Name und Wert von 'aniworld_session' und dem Cookie, das mit")
+    print("     'remember_web_' beginnt, kopieren\n")
     client = Client()
-    for name in ("aniworld_session", "rememberLogin"):
-        wert = input(f"{name} (leer lassen zum Überspringen): ").strip()
+    client.jar.clear()
+    paare = [("aniworld_session", input("aniworld_session (Wert): ").strip())]
+    name = input("Name des remember_web_…-Cookies (leer = keins): ").strip()
+    if name:
+        paare.append((name, input(f"{name} (Wert): ").strip()))
+    for name, wert in paare:
         if wert:
             client.jar.set_cookie(http.cookiejar.Cookie(
                 0, name, wert, None, False, "aniworld.to", True, False, "/",
                 True, True, None, False, None, None, {}))
-    seite, _ = client.holen(WATCHLIST_URL)
-    if ist_eingeloggt(seite):
+    seite, url = client.holen(WATCHLIST_URL)
+    if ist_eingeloggt(seite, url):
         client.speichern()
         print("✅ Cookie funktioniert.")
     else:
@@ -273,8 +347,8 @@ def befehl_cookie(_args=None):
 
 def watchlist_holen(client, url=WATCHLIST_URL):
     """Holt ALLE Seiten der Watchlist (bzw. Abo-Liste). None, wenn nicht eingeloggt."""
-    seite, _ = client.holen(url)
-    if not ist_eingeloggt(seite):
+    seite, end_url = client.holen(url)
+    if not ist_eingeloggt(seite, end_url):
         return None
     pfad = urllib.parse.urlparse(url).path.strip("/")
     karten = watchlist_karten(seite)
@@ -309,7 +383,10 @@ def abos_holen(client):
 # Folgen-Fortschritt (welche Folgen auf AniWorld als gesehen markiert sind)
 # --------------------------------------------------------------------------- #
 
-FOLGE_RE = re.compile(r'<a\s+href="/anime/stream/[^/"]+/staffel-(\d+)/episode-(\d+)"([^>]*)>')
+# Folgen-Links (Leiste "Episoden:"), alt und neu: <a href="…/staffel-1/episode-2" class="… seen …">
+FOLGE_RE = re.compile(r'<a\s+href="/anime/(?:stream/)?[^/"]+/staffel-(\d+)/episode-(\d+)"([^>]*)>')
+# Neue Folgen-Tabelle: <tr class="episode-row seen" onclick="window.location='…/staffel-1/episode-2'">
+FOLGE_ZEILE_RE = re.compile(r'<tr([^>]*\bepisode-row\b[^>]*?/staffel-(\d+)/episode-(\d+)[^>]*)>')
 FOLGEN_PARALLEL = 4  # gleichzeitige Anfragen beim Prüfen
 GRUENDLICH_TAGE = 7  # so oft werden auch übersprungene Staffeln mitgeprüft
 
@@ -317,7 +394,8 @@ GRUENDLICH_TAGE = 7  # so oft werden auch übersprungene Staffeln mitgeprüft
 def staffel_folgen(seite, staffel):
     """(gesamt, gesehen) für eine Staffel-Seite."""
     alle, gesehen = set(), set()
-    for st, ep, attribute in FOLGE_RE.findall(seite):
+    treffer = FOLGE_RE.findall(seite) + [(st, ep, attr) for attr, st, ep in FOLGE_ZEILE_RE.findall(seite)]
+    for st, ep, attribute in treffer:
         if int(st) != staffel:
             continue
         alle.add(ep)
@@ -356,7 +434,7 @@ def folgen_aktualisieren(client, slug, eintrag, voll=False, gruendlich=False):
     vorher = anzahl
     if not offen and gruendlich and anzahl:
         # alles gesehen & abgeschlossen → nur Übersichtsseite: neue Staffel? läuft wieder?
-        seite, _ = client.holen(f"{BASIS}/anime/stream/{slug}")
+        seite, _ = client.holen(f"{BASIS}/anime/{slug}")
         anfragen += 1
         info = anime_details(seite)
         if info.get("bis"):
@@ -369,10 +447,10 @@ def folgen_aktualisieren(client, slug, eintrag, voll=False, gruendlich=False):
         if unangetastet_und_davor_offen(st):
             uebersprungen += 1
             continue
-        seite, _ = client.holen(f"{BASIS}/anime/stream/{slug}/staffel-{st}")
+        seite, _ = client.holen(f"{BASIS}/anime/{slug}/staffel-{st}")
         anfragen += 1
         cache[str(st)] = list(staffel_folgen(seite, st))
-        staffeln = [int(x) for x in re.findall(rf'href="/anime/stream/{re.escape(slug)}/staffel-(\d+)"', seite)]
+        staffeln = staffeln_auf_seite(seite, slug)
         if staffeln and max(staffeln) > anzahl:  # neue Staffel erschienen
             offen += [s for s in range(anzahl + 1, max(staffeln) + 1) if s not in offen]
             anzahl = eintrag["staffeln"] = max(staffeln)
@@ -471,7 +549,7 @@ def befehl_sync(args=None):
             eintrag = entfernt.pop(slug)
             eintrag.pop("entfernt_am", None)
         else:
-            eintrag = {"titel": titel, "url": f"{BASIS}/anime/stream/{slug}"}
+            eintrag = {"titel": titel, "url": f"{BASIS}/anime/{slug}"}
             try:
                 time.sleep(0.5)
                 seite, _ = client.holen(eintrag["url"])
