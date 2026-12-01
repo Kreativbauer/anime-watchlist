@@ -24,10 +24,13 @@ jobs:
         env:
           AW_COOKIES: ${{ secrets.AW_COOKIES }}
         run: |
-          if [ -z "$AW_COOKIES" ]; then echo "::error::Secret AW_COOKIES fehlt"; exit 1; fi
-          printf '%s\n' "$AW_COOKIES" > .aniworld_cookies.txt
+          # Optional: ohne Cookie meldet sich das Script mit AW_EMAIL/AW_PASSWORD an
+          if [ -n "$AW_COOKIES" ]; then printf '%s\n' "$AW_COOKIES" > .aniworld_cookies.txt; fi
 
       - name: Sync
+        env:
+          AW_EMAIL: ${{ secrets.AW_EMAIL }}
+          AW_PASSWORD: ${{ secrets.AW_PASSWORD }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

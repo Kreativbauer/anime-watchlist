@@ -494,10 +494,17 @@ def befehl_sync(args=None):
     client = Client()
     print("Lade Watchlist …")
     karten = watchlist_holen(client)
+    if karten is None and os.environ.get("AW_EMAIL") and os.environ.get("AW_PASSWORD"):
+        # Login abgelaufen → mit hinterlegten Zugangsdaten (GitHub-Secrets) neu einloggen
+        print("Login abgelaufen – melde mich neu an …")
+        client.jar.clear()
+        if einloggen(client, os.environ["AW_EMAIL"], os.environ["AW_PASSWORD"]):
+            karten = watchlist_holen(client)
     if karten is None:
         print("❌ Nicht eingeloggt (oder Login abgelaufen). Bitte zuerst 'login'.")
         if AUF_GITHUB:
-            print("   Auf dem Mac 'login' ausführen und das Secret AW_COOKIES neu setzen.")
+            print("   Secrets AW_EMAIL und AW_PASSWORD setzen (oder auf dem Mac 'login'")
+            print("   ausführen und das Secret AW_COOKIES neu setzen).")
             sys.exit(1)
         return
     print("Lade Abos …")
