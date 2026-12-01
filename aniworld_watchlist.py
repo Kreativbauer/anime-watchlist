@@ -562,6 +562,11 @@ def befehl_sync(args=None):
         aktiv[slug] = eintrag
         print(f"  ➕ neu [{i}/{len(neu)}]: {titel}")
 
+    # Cover-Adressen ändern sich (z.B. beim Umbau Ende 2026) → immer aktuelle übernehmen
+    for slug, _, cover in karten:
+        if cover and slug in aktiv:
+            aktiv[slug]["cover"] = cover
+
     for slug, e in aktiv.items():
         e["watchlist"] = slug in watch_slugs
         e["abo"] = slug in abo_slugs
