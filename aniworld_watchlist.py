@@ -52,7 +52,7 @@ import time
 import urllib.parse
 import urllib.request
 import webbrowser
-from datetime import datetime
+from datetime import date, datetime
 
 BASIS = "https://aniworld.to"
 WATCHLIST_URL = BASIS + "/account/watchlist"
@@ -389,6 +389,9 @@ FOLGE_RE = re.compile(r'<a\s+href="/anime/(?:stream/)?[^/"]+/staffel-(\d+)/episo
 FOLGE_ZEILE_RE = re.compile(r'<tr([^>]*\bepisode-row\b[^>]*?/staffel-(\d+)/episode-(\d+)[^>]*)>(.*?)(?=<tr\b|</tbody|</table|$)', re.S)
 # Angekündigte, noch nicht erschienene Folgen ("DEMNÄCHST", Datum in der Zukunft)
 DEMNAECHST_RE = re.compile(r'demn(?:ä|&auml;|&#228;|ae)chst|class="[^"]*\b(?:upcoming|coming-soon|disabled)\b', re.I)
+# Hinweis unter der Tabelle: "Kommende Episode S01E10 startet am …" → ab dieser Folge noch nicht da
+KOMMENDE_RE = re.compile(r'Kommende\s+Episode\s+S0*(\d+)E0*(\d+)', re.I)
+DATUM_RE = re.compile(r'\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b')
 FOLGEN_PARALLEL = 4  # gleichzeitige Anfragen beim Prüfen
 GRUENDLICH_TAGE = 7  # so oft werden auch übersprungene Staffeln mitgeprüft
 
@@ -397,7 +400,23 @@ def staffel_folgen(seite, staffel):
     """(gesamt, gesehen) für eine Staffel-Seite."""
     alle, gesehen = set(), set()
     treffer = FOLGE_RE.findall(seite) + [(st, ep, attr + inhalt) for attr, st, ep, inhalt in FOLGE_ZEILE_RE.findall(seite)]
-    demnaechst = {ep for st, ep, text in treffer if int(st) == staffel and DEMNAECHST_RE.search(text)}
+    heute = datetime.now().date()
+
+    def noch_nicht_da(text):
+        if DEMNAECHST_RE.search(text):
+            return True
+        for t, m, j in DATUM_RE.findall(_text(text)):
+            try:
+                if date(int(j), int(m), int(t)) > heute:
+                    return True
+            except ValueError:
+                pass
+        return False
+
+    demnaechst = {ep for st, ep, text in treffer if int(st) == staffel and noch_nicht_da(text)}
+    for st, ep in KOMMENDE_RE.findall(_text(seite)):
+        if int(st) == staffel:
+            demnaechst |= {e for _, e, _ in treffer if int(e) >= int(ep)}
     for st, ep, attribute in treffer:
         if int(st) != staffel or ep in demnaechst:
             continue  # andere Staffel oder noch nicht erschienen
