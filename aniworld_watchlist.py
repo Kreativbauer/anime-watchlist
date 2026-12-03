@@ -386,7 +386,9 @@ def abos_holen(client):
 # Folgen-Links (Leiste "Episoden:"), alt und neu: <a href="…/staffel-1/episode-2" class="… seen …">
 FOLGE_RE = re.compile(r'<a\s+href="/anime/(?:stream/)?[^/"]+/staffel-(\d+)/episode-(\d+)"([^>]*)>')
 # Neue Folgen-Tabelle: <tr class="episode-row seen" onclick="window.location='…/staffel-1/episode-2'">
-FOLGE_ZEILE_RE = re.compile(r'<tr([^>]*\bepisode-row\b[^>]*?/staffel-(\d+)/episode-(\d+)[^>]*)>')
+FOLGE_ZEILE_RE = re.compile(r'<tr([^>]*\bepisode-row\b[^>]*?/staffel-(\d+)/episode-(\d+)[^>]*)>(.*?)(?=<tr\b|</tbody|</table|$)', re.S)
+# Angekündigte, noch nicht erschienene Folgen ("DEMNÄCHST", Datum in der Zukunft)
+DEMNAECHST_RE = re.compile(r'demn(?:ä|&auml;|&#228;|ae)chst|class="[^"]*\b(?:upcoming|coming-soon|disabled)\b', re.I)
 FOLGEN_PARALLEL = 4  # gleichzeitige Anfragen beim Prüfen
 GRUENDLICH_TAGE = 7  # so oft werden auch übersprungene Staffeln mitgeprüft
 
@@ -394,10 +396,11 @@ GRUENDLICH_TAGE = 7  # so oft werden auch übersprungene Staffeln mitgeprüft
 def staffel_folgen(seite, staffel):
     """(gesamt, gesehen) für eine Staffel-Seite."""
     alle, gesehen = set(), set()
-    treffer = FOLGE_RE.findall(seite) + [(st, ep, attr) for attr, st, ep in FOLGE_ZEILE_RE.findall(seite)]
+    treffer = FOLGE_RE.findall(seite) + [(st, ep, attr + inhalt) for attr, st, ep, inhalt in FOLGE_ZEILE_RE.findall(seite)]
+    demnaechst = {ep for st, ep, text in treffer if int(st) == staffel and DEMNAECHST_RE.search(text)}
     for st, ep, attribute in treffer:
-        if int(st) != staffel:
-            continue
+        if int(st) != staffel or ep in demnaechst:
+            continue  # andere Staffel oder noch nicht erschienen
         alle.add(ep)
         if re.search(r'class="[^"]*\bseen\b', attribute):
             gesehen.add(ep)
